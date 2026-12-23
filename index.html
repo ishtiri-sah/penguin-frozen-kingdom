@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#050b18">
+<meta name="penguin-build" content="2026-12-23T19:28Z">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -969,6 +970,14 @@ function generateLevel(w, l) {
       set(cx, cy, v);
     }
   }
+  // ladders from the ground up to some floating platforms
+  for (const ow of oneWays) {
+    const surf = heights[ow.x];
+    if (surf <= 0 || surf - ow.y < 3) continue;
+    if (rng() < 0.55) continue;
+    for (let yy = ow.y + 1; yy < surf; yy++) set(ow.x, yy, T.LADDER);
+  }
+
   // spikes on some flat stretches
   if (!boss) {
     for (let i = 0; i < Math.floor(cols / 26); i++) {
@@ -2684,9 +2693,13 @@ const Game = {
 
     // hint for first level
     if (this.hint) {
-      g.fillStyle = 'rgba(4,12,24,.6)'; roundRect(g, VW / 2 - 130, VH - 96, 260, 34, 12); g.fill();
-      g.fillStyle = '#eaf4ff'; g.font = '700 12px system-ui,sans-serif'; g.textAlign = 'center';
-      g.fillText(this.hint, VW / 2, VH - 74);
+      g.font = '700 12px system-ui,sans-serif';
+      const tw = Math.min(g.measureText(this.hint).width + 34, VW - 24);
+      const hx = (VW - tw) / 2, hy = 96;
+      g.fillStyle = 'rgba(4,12,24,.72)'; roundRect(g, hx, hy, tw, 32, 12); g.fill();
+      g.strokeStyle = 'rgba(150,220,255,.3)'; g.lineWidth = 1; g.stroke();
+      g.fillStyle = '#eaf4ff'; g.textAlign = 'center';
+      g.fillText(this.hint, VW / 2, hy + 21, VW - 40);
     }
 
     g.restore();
@@ -2877,8 +2890,10 @@ const UI = {
       const locked = !prev;
       const boss = l === LEVELS_PER_WORLD;
       const d = el('div', 'lvl' + (rec?.done ? ' done' : '') + (locked ? ' locked' : ''));
-      d.innerHTML = `${boss ? '<span class="bos">👑</span>' : ''}${locked ? '🔒' : l}
-        <span class="st">${rec ? '★'.repeat(rec.stars) : ''}</span>`;
+      const bestTxt = rec && rec.best < 1e8 ? `${Math.floor(rec.best / 60)}:${String(Math.floor(rec.best % 60)).padStart(2, '0')}` : '';
+      d.innerHTML = `${boss ? '<span class="bos">♛</span>' : ''}${locked ? '·' : l}
+        <span class="st">${rec ? '★'.repeat(rec.stars) : ''}</span>
+        ${bestTxt ? `<span style="position:absolute;top:2px;inset-inline-start:4px;font-size:8px;opacity:.65">${bestTxt}</span>` : ''}`;
       if (!locked) d.addEventListener('click', () => { Sound.ui(); Game.startLevel(w, l); });
       else d.addEventListener('click', () => { Sound.ui(); toast(t('locked')); });
       grid.appendChild(d);
