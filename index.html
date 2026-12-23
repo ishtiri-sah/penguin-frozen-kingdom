@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#050b18">
-<meta name="penguin-build" content="2026-12-23T19:28Z">
+<meta name="penguin-build" content="2026-12-23T19:31Z">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -907,14 +907,20 @@ function generateLevel(w, l) {
   put(0, 10, baseY);
   x = 10;
 
+  const easy = (w === 1) || (w === 2 && l <= 3);
+  let lastStepUp = false;
   while (x < cols - 8) {
-    const r = rng();
+    let r = rng();
+    if (easy && r >= 0.30 && r < 0.80 && rng() < 0.5) r = 0.05;   // gentler openings
+    if (lastStepUp && r >= 0.30 && r < 0.48) r = 0.05;            // no back-to-back climbs
+    lastStepUp = false;
     if (r < 0.30) {                          // flat run
       const len = 3 + Math.floor(rng() * 6);
       put(x, x + len, y); x += len;
     } else if (r < 0.48) {                   // step up / down
       const d = rng() < 0.5 ? -1 : 1;
       const n = 1 + Math.floor(rng() * 2);
+      if (d < 0) lastStepUp = true;
       y = clamp(y + d * n, 6, rows - 4);
       const len = 3 + Math.floor(rng() * 4);
       put(x, x + len, y); x += len;
